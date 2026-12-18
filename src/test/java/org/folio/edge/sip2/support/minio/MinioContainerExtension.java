@@ -16,7 +16,7 @@ public class MinioContainerExtension implements BeforeAllCallback, AfterAllCallb
   public static final String TEST_AWS_REGION = "us-west-1";
   public static final String TEST_BUCKET_NAME = "test-sip2";
   private static final DockerImageName IMAGE_NAME =
-      DockerImageName.parse("quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z")
+      DockerImageName.parse("coollabsio/minio:RELEASE.2025-10-15T17-29-55Z")
           .asCompatibleSubstituteFor("minio/minio");
 
   @Container
