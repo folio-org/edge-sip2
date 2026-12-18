@@ -1,6 +1,7 @@
 ## 4.1.0-SNAPSHOT In progress
 
 ## Bug fixes
+* Replace MinIO with LocalStack in S3 integration tests ([SIP2-327](https://folio-org.atlassian.net/browse/SIP2-327))
 * Add DeployConfig.json (ADR-0013 Configuration Management) ([SIP2-327](https://folio-org.atlassian.net/browse/SIP2-327))
 * Fix manual patron blocks not reflected in SIP2 Patron Status Response (24) ([SIP2-310](https://folio-org.atlassian.net/browse/SIP2-310))
 * Use GitHub Workflows for Maven ([SIP2-307](https://folio-org.atlassian.net/browse/SIP2-307))
