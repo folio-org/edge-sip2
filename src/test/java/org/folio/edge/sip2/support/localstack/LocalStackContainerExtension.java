@@ -1,4 +1,4 @@
-package org.folio.edge.sip2.support.minio;
+package org.folio.edge.sip2.support.localstack;
 
 import lombok.Getter;
 import org.folio.s3.client.FolioS3Client;
@@ -7,44 +7,42 @@ import org.folio.s3.client.S3ClientProperties;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
-import org.testcontainers.containers.MinIOContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.localstack.LocalStackContainer;
 import org.testcontainers.utility.DockerImageName;
 
-public class MinioContainerExtension implements BeforeAllCallback, AfterAllCallback {
+public class LocalStackContainerExtension implements BeforeAllCallback, AfterAllCallback {
 
-  public static final String TEST_AWS_REGION = "us-west-1";
+  public static final String TEST_AWS_REGION = "us-east-1";
   public static final String TEST_BUCKET_NAME = "test-sip2";
-  private static final DockerImageName IMAGE_NAME =
-      DockerImageName.parse("coollabsio/minio:RELEASE.2025-10-15T17-29-55Z")
-          .asCompatibleSubstituteFor("minio/minio");
 
   @Container
-  private static final MinIOContainer MINIO_CONTAINER = new MinIOContainer(IMAGE_NAME)
-      .withStartupAttempts(3)
-      .withUserName("minio_admin")
-      .withPassword("minio_password");
+  private static final LocalStackContainer LOCALSTACK_CONTAINER =
+      new LocalStackContainer(DockerImageName.parse("localstack/localstack:s3-community-archive"))
+          .withServices("s3");
 
   @Getter
   private static FolioS3Client s3Client;
 
   @Override
   public void beforeAll(ExtensionContext context) {
-    if (!MINIO_CONTAINER.isRunning()) {
-      MINIO_CONTAINER.start();
+    if (!LOCALSTACK_CONTAINER.isRunning()) {
+      LOCALSTACK_CONTAINER.start();
     }
 
-    System.setProperty("AWS_URL", MINIO_CONTAINER.getS3URL());
+    var endpoint = LOCALSTACK_CONTAINER.getEndpoint().toString();
+
+    System.setProperty("AWS_URL", endpoint);
     System.setProperty("AWS_REGION", TEST_AWS_REGION);
-    System.setProperty("AWS_ACCESS_KEY_ID", MINIO_CONTAINER.getUserName());
-    System.setProperty("AWS_SECRET_ACCESS_KEY", MINIO_CONTAINER.getPassword());
+    System.setProperty("AWS_ACCESS_KEY_ID", LOCALSTACK_CONTAINER.getAccessKey());
+    System.setProperty("AWS_SECRET_ACCESS_KEY", LOCALSTACK_CONTAINER.getSecretKey());
     System.setProperty("AWS_BUCKET", TEST_BUCKET_NAME);
 
     var s3ClientProperties = S3ClientProperties
         .builder()
-        .endpoint(MINIO_CONTAINER.getS3URL())
-        .accessKey(MINIO_CONTAINER.getUserName())
-        .secretKey(MINIO_CONTAINER.getPassword())
+        .endpoint(endpoint)
+        .accessKey(LOCALSTACK_CONTAINER.getAccessKey())
+        .secretKey(LOCALSTACK_CONTAINER.getSecretKey())
         .bucket(TEST_BUCKET_NAME)
         .region(TEST_AWS_REGION)
         .build();

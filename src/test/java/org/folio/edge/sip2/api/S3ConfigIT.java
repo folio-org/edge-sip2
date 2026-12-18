@@ -7,8 +7,8 @@ import static org.folio.edge.sip2.api.support.TestUtils.executeInSession;
 import static org.folio.edge.sip2.api.support.TestUtils.getRandomPort;
 import static org.folio.edge.sip2.api.support.TestUtils.withDeployedModule;
 import static org.folio.edge.sip2.support.Sip2TestCommand.sip2Exchange;
-import static org.folio.edge.sip2.support.minio.MinioContainerExtension.TEST_AWS_REGION;
-import static org.folio.edge.sip2.support.minio.MinioContainerExtension.TEST_BUCKET_NAME;
+import static org.folio.edge.sip2.support.localstack.LocalStackContainerExtension.TEST_AWS_REGION;
+import static org.folio.edge.sip2.support.localstack.LocalStackContainerExtension.TEST_BUCKET_NAME;
 import static org.folio.edge.sip2.support.wiremock.WiremockContainerExtension.WM_URL_PROPERTY;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -29,8 +29,8 @@ import java.util.List;
 import org.folio.edge.sip2.support.Sip2Commands;
 import org.folio.edge.sip2.support.Sip2SessionConfiguration;
 import org.folio.edge.sip2.support.Sip2TestCommand;
-import org.folio.edge.sip2.support.minio.EnableMinio;
-import org.folio.edge.sip2.support.minio.MinioContainerExtension;
+import org.folio.edge.sip2.support.localstack.EnableLocalStack;
+import org.folio.edge.sip2.support.localstack.LocalStackContainerExtension;
 import org.folio.edge.sip2.support.tags.IntegrationTest;
 import org.folio.edge.sip2.support.vertx.VertxModule;
 import org.folio.edge.sip2.support.wiremock.EnableWiremock;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-@EnableMinio
+@EnableLocalStack
 @EnableWiremock
 @IntegrationTest
 @ExtendWith({ VertxExtension.class, MockitoExtension.class })
@@ -50,7 +50,7 @@ class S3ConfigIT {
 
   @AfterEach
   void tearDown() {
-    var s3Client = MinioContainerExtension.getS3Client();
+    var s3Client = LocalStackContainerExtension.getS3Client();
     var existingObjects = s3Client.list("sip2/");
     existingObjects.forEach(s3Client::remove);
   }
@@ -64,7 +64,7 @@ class S3ConfigIT {
   void deployVerticle_positive_configurationFound(Vertx vertx, VertxTestContext testContext) {
     var port = getRandomPort();
     var sip2Configuration = s3Configuration(port, s3TenantStoreConfig());
-    var s3Client = MinioContainerExtension.getS3Client();
+    var s3Client = LocalStackContainerExtension.getS3Client();
     var tenantConfig = new ByteArrayInputStream(scTenantsContent(port).getBytes(UTF_8));
     s3Client.write("sip2/sip2-tenants.conf", tenantConfig);
 
