@@ -1,4 +1,4 @@
-package org.folio.edge.sip2.support.minio;
+package org.folio.edge.sip2.support.localstack;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -8,6 +8,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@ExtendWith({ MinioContainerExtension.class })
-public @interface EnableMinio {
+@ExtendWith({ LocalStackContainerExtension.class })
+public @interface EnableLocalStack {
 }

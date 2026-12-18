@@ -1,0 +1,83 @@
+{
+  "_disclaimer": "Default values are calibrated against the bugfest reference baseline of 3 standalone tenants and 11 consortia tenants. See ADR-0013 (Module configuration management) for the governance model behind this file.",
+  "description": "edge-sip2 configuration template",
+  "moduleDefaults": {
+    "resources": [
+      {
+        "name": "cpu",
+        "value": "64",
+        "description": "CPU request/limit for the edge-sip2 container"
+      },
+      {
+        "name": "memory",
+        "value": "1024",
+        "description": "Memory hard limit for the edge-sip2 container in MiB"
+      },
+      {
+        "name": "memoryReservation",
+        "value": "896",
+        "description": "Memory reservation (soft limit) for the edge-sip2 container in MiB"
+      }
+    ],
+    "java": [
+      {
+        "name": "xmx",
+        "value": "768m",
+        "description": "Maximum Java heap size"
+      },
+      {
+        "name": "MaxMetaspaceSize",
+        "value": "128m",
+        "description": "Maximum Java metaspace size"
+      },
+      {
+        "name": "MetaspaceSize",
+        "value": "88m",
+        "description": "Initial Java metaspace size"
+      }
+    ],
+    "deployment": {
+      "isHaSupported": true,
+      "replicasRecommendedCount": 2,
+      "description": "edge-sip2 can be scaled horizontally behind a TCP load balancer. When an HA proxy sits in front of the module, enable the haProxy option in sip2.conf."
+    },
+    "kong": {
+      "timeouts": {
+        "connect": "60s",
+        "send": "60s",
+        "read": "60s"
+      },
+      "description": "Default Kong proxy timeouts are sufficient for edge-sip2 requests."
+    },
+    "EnvVars": [
+      {
+        "name": "JAVA_OPTIONS",
+        "value": "-XX:MaxRAMPercentage=66.0",
+        "description": "Additional JVM options applied to the edge-sip2 process.",
+        "type": "CONFIG",
+        "essential": false
+      },
+      {
+        "name": "HEALTH_CHECK_PORT",
+        "value": "8081",
+        "description": "Port on which the /admin/health endpoint is served. Must differ from the SIP2 server port configured in sip2.conf.",
+        "type": "CONFIG",
+        "essential": false
+      },
+      {
+        "name": "SIP2_TENANT_RESOLVERS",
+        "value": "PORT,IP_SUBNET",
+        "description": "Comma-separated, ordered list of tenant resolvers used during connect/login. Supported values: PORT, IP_SUBNET, LOCATION_CODE, USERNAME_PREFIX.",
+        "type": "FUNCTIONAL",
+        "essential": false
+      },
+      {
+        "name": "SIP2_TENANT_USERNAME_PREFIX_DELIMITER",
+        "value": "__",
+        "description": "Delimiter used by the USERNAME_PREFIX tenant resolver to split the tenant identifier from the username.",
+        "type": "FUNCTIONAL",
+        "essential": false
+      }
+    ]
+  }
+}
