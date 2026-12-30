@@ -24,7 +24,7 @@ public class WebClientUtils {
    * @return WebClient
    */
   public static WebClient create(Vertx vertx) {
-    log.info("Creating WebClient with JVM default TLS truststore...");
+    log.info("create:: Creating WebClient with JVM default TLS truststore...");
     return WebClient.create(vertx, new WebClientOptions());
   }
 }

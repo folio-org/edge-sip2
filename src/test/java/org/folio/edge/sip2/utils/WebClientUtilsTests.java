@@ -65,7 +65,7 @@ public class WebClientUtilsTests {
   }
 
   @Test
-  void create_withUntrustedOutboundServer_failsTlsHandshake(
+  void testCreateWithUntrustedOutboundServerFailsTlsHandshake(
       Vertx vertx, VertxTestContext testContext) {
     createServerTlsOn(vertx, testContext, selfSignedCertificate.keyCertOptions())
         .onComplete(testContext.succeeding(server -> {
@@ -91,7 +91,7 @@ public class WebClientUtilsTests {
   }
 
   @Test
-  void create_withServerTrustedByJvmTrustStore_succeeds(
+  void testCreateWithServerTrustedByJvmTrustStoreSucceeds(
       Vertx vertx, VertxTestContext testContext) throws Exception {
     configureJvmTrustStore();
 
@@ -110,7 +110,7 @@ public class WebClientUtilsTests {
   }
 
   @Test
-  void create_withTrustedJvmTrustStoreAndWrongHostname_failsHostnameVerification(
+  void testCreateWithTrustedJvmTrustStoreAndWrongHostnameFailsHostnameVerification(
       Vertx vertx, VertxTestContext testContext) throws Exception {
     configureJvmTrustStore();
 
