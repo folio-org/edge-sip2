@@ -35,6 +35,7 @@ FOLIO results for all supported (TBD) SIP2 commands.
       * [(Deprecated) Example `configuration` object](#deprecated-example-configuration-object-1)
   * [Implemented Messages](#implemented-messages)
   * [Security](#security)
+    * [Outbound FOLIO TLS configuration](#outbound-folio-tls-configuration)
   * [Permissions](#permissions)
       * [Security concerns for developers](#security-concerns-for-developers)
   * [Health check](#health-check)
