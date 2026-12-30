@@ -41,7 +41,7 @@ class TlsTruststoreIT extends BaseIntegrationTest {
     "/wiremock/stubs/mod-users/200-get-user-by-patron-identifier.json",
     "/wiremock/stubs/mod-users-bl/200-get-user-by-id.json",
   })
-  void backendHttps_withWebClientTlsOptions_success() throws Throwable {
+  void backendHttps_withDefaultJvmTruststore_success() throws Throwable {
     executeInSession(
         successLoginExchange(),
         sip2Exchange(
