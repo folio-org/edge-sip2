@@ -67,6 +67,7 @@ public class WebClientUtilsTests {
   @Test
   void testCreateWithUntrustedOutboundServerFailsTlsHandshake(
       Vertx vertx, VertxTestContext testContext) {
+
     createServerTlsOn(vertx, testContext, selfSignedCertificate.keyCertOptions())
         .onComplete(testContext.succeeding(server -> {
           WebClient webClient = WebClientUtils.create(vertx);
@@ -93,6 +94,7 @@ public class WebClientUtilsTests {
   @Test
   void testCreateWithServerTrustedByJvmTrustStoreSucceeds(
       Vertx vertx, VertxTestContext testContext) throws Exception {
+
     configureJvmTrustStore();
 
     createServerTlsOn(vertx, testContext, selfSignedCertificate.keyCertOptions())
@@ -112,6 +114,7 @@ public class WebClientUtilsTests {
   @Test
   void testCreateWithTrustedJvmTrustStoreAndWrongHostnameFailsHostnameVerification(
       Vertx vertx, VertxTestContext testContext) throws Exception {
+
     configureJvmTrustStore();
 
     createServerTlsOn(vertx, testContext, selfSignedCertificate.keyCertOptions())
@@ -145,8 +148,7 @@ public class WebClientUtilsTests {
     System.setProperty(TRUST_STORE_PASSWORD_PROPERTY, password);
   }
 
-  private static boolean hasCause(Throwable throwable,
-      Class<? extends Throwable> expectedType) {
+  private static boolean hasCause(Throwable throwable, Class<? extends Throwable> expectedType) {
     Throwable current = throwable;
     while (current != null) {
       if (expectedType.isInstance(current)) {
