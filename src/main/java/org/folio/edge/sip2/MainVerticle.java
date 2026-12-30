@@ -392,7 +392,7 @@ public class MainVerticle extends AbstractVerticle {
   private void setupGuiceContext() {
     if (handlers == null) {
       var okapiUrl = config().getString("okapiUrl");
-      var webClient = WebClientUtils.create(vertx, config());
+      var webClient = WebClientUtils.create(vertx);
       var injector = Guice.createInjector(
           new FolioResourceProviderModule(okapiUrl, webClient),
           new ApplicationModule(),

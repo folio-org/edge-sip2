@@ -440,15 +440,22 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
         <version>${maven-failsafe-plugin.version}</version>
-          <executions>
-            <execution>
-              <goals>
-                <goal>integration-test</goal>
-                <goal>verify</goal>
-              </goals>
-            </execution>
-          </executions>
-        </plugin>
+        <configuration>
+          <systemPropertyVariables>
+            <javax.net.ssl.trustStore>${project.basedir}/src/test/resources/certificates/test.keystore.jks</javax.net.ssl.trustStore>
+            <javax.net.ssl.trustStoreType>JKS</javax.net.ssl.trustStoreType>
+            <javax.net.ssl.trustStorePassword>SecretPassword</javax.net.ssl.trustStorePassword>
+          </systemPropertyVariables>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>com.coderplus.maven.plugins</groupId>
         <artifactId>copy-rename-maven-plugin</artifactId>

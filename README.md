@@ -35,6 +35,7 @@ FOLIO results for all supported (TBD) SIP2 commands.
       * [(Deprecated) Example `configuration` object](#deprecated-example-configuration-object-1)
   * [Implemented Messages](#implemented-messages)
   * [Security](#security)
+    * [Outbound FOLIO TLS configuration](#outbound-folio-tls-configuration)
   * [Permissions](#permissions)
       * [Security concerns for developers](#security-concerns-for-developers)
   * [Health check](#health-check)
@@ -118,7 +119,7 @@ command line arguments to point it to the right path (e.g. `-conf /path/to/confi
 | `config`                       | string      | Store type-specific properties.                                                                                                                                                                 |
 | `path`                         | string      | Path name of the tenant configuration file for file type stores.                                                                                                                                |
 | `optional`                     | boolean     | If a failure is caught while loading the tenant configuration from an optional store, the failure is logged, but the processing does not fail. Instead, the tenant configuration will be empty. |
-| `netServerOptions`             | JSON object | Configuration options for the server. These are Vertx options and are numerous. See: [NetServerOptions](https://vertx.io/docs/apidocs/io/vertx/core/net/NetServerOptions.html).                 |
+| `netServerOptions`             | JSON object | Configuration options for the incoming SIP2 server, including its TLS certificate. These are Vertx options and are numerous. See: [NetServerOptions](https://vertx.io/docs/apidocs/io/vertx/core/net/NetServerOptions.html). |
 | `token_cache_capacity`         | int         | Max token cache size. Default size is 100.                                                                                                                                                      |
 
 > **Note:** `edge-sip2` now requires two config files: the main bootstrap sip2.conf and tenant configuration: sip2-tenants.conf. The additional config file is required to support multi-tenants and runtime reloading of tenant configuration without restarting the edge-sip2 module.
@@ -395,6 +396,25 @@ $ java -jar edge-sip2-fat.jar -conf '{"port":1234,"okapiUrl":"https://folio-snap
 |-------------------|--------|------------------------------------|
 | `path`            | string | File system path to JKS key store  |
 | `password`        | string | The password for the JKS key store |
+
+### Outbound FOLIO TLS configuration
+
+TLS configured under `netServerOptions` is used only for incoming SIP2 client connections. It is not used for outbound HTTPS requests that `edge-sip2` sends to FOLIO.
+
+Outbound FOLIO requests use the JVM default truststore (normally `$JAVA_HOME/lib/security/cacerts`) and normal hostname verification.
+
+If FOLIO uses a certificate signed by a private CA, either import that CA into the JVM default truststore or start edge-sip2 with the standard JVM truststore properties:
+
+```bash
+java \
+  -Djavax.net.ssl.trustStore=/path/to/folio-truststore.p12 \
+  -Djavax.net.ssl.trustStoreType=PKCS12 \
+  -Djavax.net.ssl.trustStorePassword=changeit \
+  -jar edge-sip2-fat.jar \
+  -conf sip2.conf
+```
+
+Previous releases reused the certificate in `netServerOptions` as the outbound truststore and disabled hostname verification. Remove any certificate or truststore workaround from `netServerOptions` that existed only for outbound FOLIO connections, and configure outbound trust through the JVM truststore instead.
 
 ## Permissions
 All permission associated with edge-sip2

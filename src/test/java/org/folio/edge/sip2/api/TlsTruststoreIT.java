@@ -16,6 +16,10 @@ import org.folio.edge.sip2.support.wiremock.EnableWiremock;
 import org.folio.edge.sip2.support.wiremock.WiremockStubs;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Verifies that inbound SIP2 TLS uses the configured PFX certificate while
+ * outbound HTTPS to WireMock uses the JVM default truststore.
+ */
 @EnableWiremock(https = true)
 @IntegrationTest
 @Sip2TestConfig("sip2-https-wiremock-local.conf")
@@ -41,7 +45,7 @@ class TlsTruststoreIT extends BaseIntegrationTest {
     "/wiremock/stubs/mod-users/200-get-user-by-patron-identifier.json",
     "/wiremock/stubs/mod-users-bl/200-get-user-by-id.json",
   })
-  void backendHttps_withWebClientTlsOptions_success() throws Throwable {
+  void backendHttps_withDefaultJvmTruststore_success() throws Throwable {
     executeInSession(
         successLoginExchange(),
         sip2Exchange(

@@ -1,20 +1,14 @@
 package org.folio.edge.sip2.utils;
 
-import static org.folio.edge.sip2.utils.WebClientUtils.SYS_CERT_PATHS;
-import static org.folio.edge.sip2.utils.WebClientUtils.SYS_NET_SERVER_OPTIONS;
-import static org.folio.edge.sip2.utils.WebClientUtils.SYS_PEM_KEY_CERT_OPTIONS;
-import static org.folio.edge.sip2.utils.WebClientUtils.SYS_PFX_KEY_CERT_OPTIONS;
-import static org.folio.edge.sip2.utils.WebClientUtils.SYS_PORT;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.netty.handler.codec.http.HttpResponseStatus;
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
-import io.vertx.core.file.FileSystem;
 import io.vertx.core.http.HttpHeaders;
 import io.vertx.core.http.HttpServer;
 import io.vertx.core.http.HttpServerOptions;
-import io.vertx.core.json.JsonArray;
-import io.vertx.core.json.JsonObject;
+import io.vertx.core.net.KeyCertOptions;
 import io.vertx.core.net.SelfSignedCertificate;
 import io.vertx.ext.web.client.WebClient;
 import io.vertx.junit5.VertxExtension;
@@ -28,10 +22,10 @@ import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
+import javax.net.ssl.SSLHandshakeException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,126 +35,136 @@ public class WebClientUtilsTests {
 
   private static final String RESPONSE_MESSAGE = "<OK>";
   private static final Logger log = LogManager.getLogger();
+  private static final String TRUST_STORE_PROPERTY = "javax.net.ssl.trustStore";
+  private static final String TRUST_STORE_TYPE_PROPERTY = "javax.net.ssl.trustStoreType";
+  private static final String TRUST_STORE_PASSWORD_PROPERTY =
+      "javax.net.ssl.trustStorePassword";
+
   private Integer serverPort;
   private SelfSignedCertificate selfSignedCertificate;
+  private String previousTrustStore;
+  private String previousTrustStoreType;
+  private String previousTrustStorePassword;
 
   @BeforeEach
   void setup() {
-    this.serverPort = getAvailablePort();
-    this.selfSignedCertificate = SelfSignedCertificate.create();
+    serverPort = getAvailablePort();
+    selfSignedCertificate = SelfSignedCertificate.create("localhost");
+    previousTrustStore = System.getProperty(TRUST_STORE_PROPERTY);
+    previousTrustStoreType = System.getProperty(TRUST_STORE_TYPE_PROPERTY);
+    previousTrustStorePassword = System.getProperty(TRUST_STORE_PASSWORD_PROPERTY);
   }
 
   @AfterEach
   void tearDown() {
-    this.serverPort = null;
-    this.selfSignedCertificate = null;
+    restoreProperty(TRUST_STORE_PROPERTY, previousTrustStore);
+    restoreProperty(TRUST_STORE_TYPE_PROPERTY, previousTrustStoreType);
+    restoreProperty(TRUST_STORE_PASSWORD_PROPERTY, previousTrustStorePassword);
+    serverPort = null;
+    selfSignedCertificate = null;
   }
 
   @Test
-  void testCreateWebClientTlsOff(Vertx vertx) {
-    JsonObject config = new JsonObject();
-    Assertions.assertDoesNotThrow(() -> WebClientUtils.create(vertx, config));
-  }
+  void testCreateWithUntrustedOutboundServerFailsTlsHandshake(
+      Vertx vertx, VertxTestContext testContext) {
 
-  @Test
-  void testCreateWebClientTlsOn(Vertx vertx) {
-    JsonObject config = new JsonObject().put(SYS_NET_SERVER_OPTIONS, new JsonObject()
-        .put(SYS_PEM_KEY_CERT_OPTIONS, selfSignedCertificate.keyCertOptions().toJson()));
-    Assertions.assertDoesNotThrow(() -> WebClientUtils.create(vertx, config));
-  }
-
-  @Test
-  void testCreateWebClientTlsOnMultipleCerts(Vertx vertx) {
-    JsonArray certPathsArray = new JsonArray()
-        .add(SelfSignedCertificate.create().certificatePath())
-        .add(SelfSignedCertificate.create().certificatePath())
-        .add(SelfSignedCertificate.create().certificatePath());
-    JsonObject certPaths = new JsonObject().put(SYS_CERT_PATHS, certPathsArray);
-
-    JsonObject config = new JsonObject().put(SYS_NET_SERVER_OPTIONS, new JsonObject()
-        .put(SYS_PEM_KEY_CERT_OPTIONS, certPaths));
-    Assertions.assertDoesNotThrow(() -> WebClientUtils.create(vertx, config));
-  }
-
-  @Test
-  void testCreateWebClientWithMissingCertPaths(Vertx vertx) {
-    JsonObject config = new JsonObject().put(SYS_NET_SERVER_OPTIONS, new JsonObject()
-        .put(SYS_PEM_KEY_CERT_OPTIONS, new JsonObject()));
-    Assertions.assertThrows(WebClientConfigException.class,
-        () -> WebClientUtils.create(vertx, config));
-  }
-
-  @Test
-  void testCreateWebClientWithEmptyCertPaths(Vertx vertx) {
-    JsonObject config = new JsonObject().put(SYS_NET_SERVER_OPTIONS, new JsonObject()
-        .put(SYS_PEM_KEY_CERT_OPTIONS, new JsonObject().put(SYS_CERT_PATHS, new JsonArray())));
-    Assertions.assertThrows(WebClientConfigException.class,
-        () -> WebClientUtils.create(vertx, config));
-  }
-
-  @Test
-  void testWebClientServerCommunication(Vertx vertx, VertxTestContext testContext) {
-    JsonObject sipConfig = getCommonSipConfig(vertx);
-
-    sipConfig.put(SYS_PORT, serverPort);
-    sipConfig.put(SYS_NET_SERVER_OPTIONS, new JsonObject()
-        .put(SYS_PEM_KEY_CERT_OPTIONS, selfSignedCertificate.keyCertOptions().toJson()));
-
-    createServerTlsOn(vertx, testContext)
+    createServerTlsOn(vertx, testContext, selfSignedCertificate.keyCertOptions())
         .onComplete(testContext.succeeding(server -> {
-          final WebClient webClient = WebClientUtils.create(vertx, sipConfig);
-          webClient.get(serverPort, "localhost", "/")
+          WebClient webClient = WebClientUtils.create(vertx);
+          webClient.getAbs("https://localhost:" + serverPort + "/")
+              .send()
+              .onComplete(ar -> {
+                webClient.close();
+                if (ar.succeeded()) {
+                  testContext.failNow("Expected TLS handshake failure, got HTTP "
+                      + ar.result().statusCode());
+                  return;
+                }
+                try {
+                  assertTrue(hasCause(ar.cause(), SSLHandshakeException.class),
+                      "Expected SSLHandshakeException in cause chain, got: " + ar.cause());
+                  testContext.completeNow();
+                } catch (Throwable throwable) {
+                  testContext.failNow(throwable);
+                }
+              });
+        }));
+  }
+
+  @Test
+  void testCreateWithServerTrustedByJvmTrustStoreSucceeds(
+      Vertx vertx, VertxTestContext testContext) throws Exception {
+
+    configureJvmTrustStore();
+
+    createServerTlsOn(vertx, testContext, selfSignedCertificate.keyCertOptions())
+        .onComplete(testContext.succeeding(server -> {
+          WebClient webClient = WebClientUtils.create(vertx);
+          webClient.getAbs("https://localhost:" + serverPort + "/")
               .send()
               .onComplete(testContext.succeeding(response -> {
-                String message = response.body().toString();
-                log.info("WebClient sent message to port {}, message: {}", serverPort, message);
-                Assertions.assertEquals(HttpResponseStatus.OK.code(), response.statusCode());
-                Assertions.assertEquals(RESPONSE_MESSAGE, message);
+                assertEquals(200, response.statusCode());
+                assertEquals(RESPONSE_MESSAGE, response.bodyAsString());
+                webClient.close();
                 testContext.completeNow();
               }));
         }));
   }
 
   @Test
-  void testFailingWebClientServerCommunication(Vertx vertx, VertxTestContext testContext) {
-    JsonObject sipConfig = getCommonSipConfig(vertx);
+  void testCreateWithTrustedJvmTrustStoreAndWrongHostnameFailsHostnameVerification(
+      Vertx vertx, VertxTestContext testContext) throws Exception {
 
-    sipConfig.put(SYS_PORT, serverPort);
-    sipConfig.put(SYS_NET_SERVER_OPTIONS, new JsonObject());
+    configureJvmTrustStore();
 
-    createServerTlsOn(vertx, testContext);
-
-    final WebClient webClient = WebClientUtils.create(vertx, sipConfig);
-    webClient.get(serverPort, "localhost", "/")
-        .send()
-        .onComplete(testContext.failing(err -> {
-          log.info("Connection error: ", err);
-          testContext.completeNow();
+    createServerTlsOn(vertx, testContext, selfSignedCertificate.keyCertOptions())
+        .onComplete(testContext.succeeding(server -> {
+          WebClient webClient = WebClientUtils.create(vertx);
+          webClient.getAbs("https://127.0.0.1:" + serverPort + "/")
+              .send()
+              .onComplete(ar -> {
+                webClient.close();
+                if (ar.succeeded()) {
+                  testContext.failNow("Expected TLS hostname verification failure, got HTTP "
+                      + ar.result().statusCode());
+                  return;
+                }
+                try {
+                  assertTrue(hasCause(ar.cause(), SSLHandshakeException.class),
+                      "Expected SSLHandshakeException in cause chain, got: " + ar.cause());
+                  testContext.completeNow();
+                } catch (Throwable throwable) {
+                  testContext.failNow(throwable);
+                }
+              });
         }));
   }
 
-  @Test
-  void testCreateWebClientTlsOnWithPfx(Vertx vertx) throws Exception {
+  private void configureJvmTrustStore() throws Exception {
     String password = "changeit";
     Path trustStore = createTrustStoreFrom(selfSignedCertificate, password);
-
-    JsonObject config = new JsonObject()
-        .put(SYS_NET_SERVER_OPTIONS, new JsonObject()
-        .put(SYS_PFX_KEY_CERT_OPTIONS, new JsonObject()
-          .put("path", trustStore.toString())
-          .put("password", password)));
-
-    Assertions.assertDoesNotThrow(() -> WebClientUtils.create(vertx, config));
+    System.setProperty(TRUST_STORE_PROPERTY, trustStore.toString());
+    System.setProperty(TRUST_STORE_TYPE_PROPERTY, "PKCS12");
+    System.setProperty(TRUST_STORE_PASSWORD_PROPERTY, password);
   }
 
-  @Test
-  void testCreateWebClientTlsOnWithPfxMissingPath(Vertx vertx) {
-    JsonObject config = new JsonObject()
-        .put(SYS_NET_SERVER_OPTIONS, new JsonObject()
-        .put(SYS_PFX_KEY_CERT_OPTIONS, new JsonObject()
-          .put("password", "secret")));
+  private static boolean hasCause(Throwable throwable, Class<? extends Throwable> expectedType) {
+    Throwable current = throwable;
+    while (current != null) {
+      if (expectedType.isInstance(current)) {
+        return true;
+      }
+      current = current.getCause();
+    }
+    return false;
+  }
 
-    Assertions.assertDoesNotThrow(() -> WebClientUtils.create(vertx, config));
+  private static void restoreProperty(String key, String value) {
+    if (value == null) {
+      System.clearProperty(key);
+    } else {
+      System.setProperty(key, value);
+    }
   }
 
   private static Path createTrustStoreFrom(SelfSignedCertificate certificate, String password)
@@ -182,24 +186,20 @@ public class WebClientUtilsTests {
     return temp;
   }
 
-  private Future<HttpServer> createServerTlsOn(Vertx vertx, VertxTestContext testContext) {
+  private Future<HttpServer> createServerTlsOn(Vertx vertx, VertxTestContext testContext,
+      KeyCertOptions keyCertOptions) {
     final HttpServerOptions httpServerOptions = new HttpServerOptions()
         .setPort(serverPort)
         .setSsl(true)
-        .setKeyCertOptions(selfSignedCertificate.keyCertOptions());
+        .setKeyCertOptions(keyCertOptions);
 
     return vertx.createHttpServer(httpServerOptions)
-      .requestHandler(req -> req.response()
-        .putHeader(HttpHeaders.CONTENT_TYPE, "text/plain")
-        .end(RESPONSE_MESSAGE))
-      .listen(serverPort)
-      .onSuccess(server -> log.info("Server started on port: {}", serverPort))
-      .onFailure(testContext::failNow);
-  }
-
-  private static JsonObject getCommonSipConfig(Vertx vertx) {
-    final FileSystem fileSystem = vertx.fileSystem();
-    return fileSystem.readFileBlocking("test-sip2.conf").toJsonObject();
+        .requestHandler(req -> req.response()
+            .putHeader(HttpHeaders.CONTENT_TYPE, "text/plain")
+            .end(RESPONSE_MESSAGE))
+        .listen(serverPort)
+        .onSuccess(server -> log.info("Server started on port: {}", serverPort))
+        .onFailure(testContext::failNow);
   }
 
   private static int getAvailablePort() {
